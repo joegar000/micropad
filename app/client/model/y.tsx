@@ -1,4 +1,4 @@
-import { type BoundArray, type BoundMap, getY } from "y-json";
+import { type BoundArray, type BoundMap, getY } from "@joegar000/y-json";
 import type * as Y from "yjs";
 
 export abstract class YModel {

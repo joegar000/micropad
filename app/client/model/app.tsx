@@ -1,8 +1,8 @@
 import { type Socket } from 'socket.io-client';
 import { useContext, createContext } from 'react';
 import { syncedDoc, clientSignalGenerator, type ClientPlugin } from 'micropad-sdk/client';
-import { bindMap } from 'y-json';
-import { mobxify } from 'y-json/mobx';
+import { bindMap } from '@joegar000/y-json';
+import { mobxify } from '@joegar000/y-json/mobx';
 import LayoutModel from './layout.tsx';
 import { invariant } from 'es-toolkit/util';
 import { action, computed, makeObservable, observable, observableRef } from 'mobx';

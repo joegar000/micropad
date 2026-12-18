@@ -5,8 +5,8 @@ import { Server } from 'socket.io';
 import { plugins } from './plugins/loader.ts';
 import { syncedDoc, serverSignalGenerator } from 'micropad-sdk/server';
 import { DB } from './db/db.ts';
-import { bindMap } from 'y-json';
-import { mobxify } from 'y-json/mobx';
+import { bindMap } from '@joegar000/y-json';
+import { mobxify } from '@joegar000/y-json/mobx';
 
 
 const app: Express = express();
