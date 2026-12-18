@@ -129,16 +129,17 @@ export default class MediaPlugin extends ServerPlugin {
       ctx.runtimeState.volume = clamp(ctx.runtimeState.volume! - amount, 0, 100);
     });
 
+    let skipVolumeSync = new AbortController();
     const syncVolume = async () => {
+      skipVolumeSync = new AbortController();
       const v = await volumeController.getVolume();
-      if (ctx.runtimeState.volume !== v) {
+      if (!skipVolumeSync.signal.aborted && ctx.runtimeState.volume !== v) {
         runInAction(() => {
           ctx.runtimeState.volume = v;
         });
       }
       setTimeout(syncVolume, 200);
     };
-
     syncVolume();
 
 
@@ -154,8 +155,10 @@ export default class MediaPlugin extends ServerPlugin {
 
     // state syncing
     autorun(() => {
-      if (isNotNil(ctx.runtimeState.volume))
+      if (isNotNil(ctx.runtimeState.volume)) {
+        skipVolumeSync.abort();
         volumeController.setVolume(ctx.runtimeState.volume);
+      }
     });
 
     autorun(() => {
