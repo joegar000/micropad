@@ -14,6 +14,9 @@ export default class AppModel extends YModel {
   plugins: ClientPlugin[];
   data: Schema["layouts"];
 
+  @observable
+  accessor isEditing = true;
+
   constructor(params: {
     socket: Socket,
     plugins: ClientPlugin[],
