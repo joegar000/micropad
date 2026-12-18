@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { ClientPlugin, Widget } from "micropad-sdk/client";
 import { clamp } from "es-toolkit";
@@ -14,27 +14,41 @@ import VolumeMute01Icon from "@hugeicons/core-free-icons/VolumeMute01Icon";
 import VolumeUpIcon from "@hugeicons/core-free-icons/VolumeUpIcon";
 import type { MediaState } from "./state";
 import { observer } from "mobx-react-lite";
-import { runInAction } from "mobx";
+import { autorun, runInAction } from "mobx";
 
 type MediaProps = { context: MediaState };
 
 const VolumeSlider = observer(({ context }: MediaProps) => {
+  // React's onChange acts like the native onInput event, so integrate with native onChange instead
   const volume = context.runtimeState.volume ?? 0;
 
   return (
     <input
       type="range"
+      defaultValue={volume}
       min={0}
       max={100}
-      value={clamp(volume, 0, 100)}
       aria-label="Volume"
       aria-orientation="vertical"
       aria-valuetext={`${volume}%`}
       className="h-[calc(100%-1rem)] min-h-0 w-7 cursor-pointer accent-primary [direction:rtl] [writing-mode:vertical-lr]"
-      onChange={(event) => {
-        runInAction(() => {
-          context.runtimeState.volume = clamp(event.currentTarget.valueAsNumber, 0, 100);
-        });
+      ref={input => {
+        if (input) {
+          const onChange = () => {
+            runInAction(() => {
+              context.runtimeState.volume = clamp(input.valueAsNumber, 0, 100);
+              input.value = `${clamp(input.valueAsNumber, 0, 100)}`;
+            });
+          };
+          const disposeAutorun = autorun(() => {
+            input.value = `${context.runtimeState.volume}`;
+          });
+          input.addEventListener("change", onChange);
+          return () => {
+            input.removeEventListener("change", onChange);
+            disposeAutorun();
+          };
+        }
       }}
     />
   );
