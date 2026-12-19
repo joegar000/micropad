@@ -24,6 +24,8 @@ const VolumeSlider = observer(({ context }: MediaProps) => {
 
   return (
     <input
+      onPointerMove={e => e.stopPropagation()}
+      onPointerDown={e => e.stopPropagation()}
       type="range"
       defaultValue={volume}
       min={0}
