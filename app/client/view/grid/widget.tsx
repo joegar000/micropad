@@ -36,6 +36,7 @@ export type WidgetProps = Pick<
   'uniqId' | 'pluginId' | 'widgetId'
 >;
 const Widget = observer((props: WidgetProps) => {
+  const app = useApp();
   const layout = useLayout();
   const page = usePage();
   const { api } = useCarousel();
@@ -131,7 +132,9 @@ const Widget = observer((props: WidgetProps) => {
             }}
           />}
           <div className="h-full w-full" ref={handleRef}>
-            <WidgetContent {...props} />
+            <div className={clsx(app.isEditing && "pointer-events-none", "h-full w-full pointer-events-none")}>
+              <WidgetContent {...props} />
+            </div>
           </div>
         </div>
       </Resizable>
