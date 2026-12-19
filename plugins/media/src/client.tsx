@@ -31,7 +31,7 @@ const VolumeSlider = observer(({ context }: MediaProps) => {
       aria-label="Volume"
       aria-orientation="vertical"
       aria-valuetext={`${volume}%`}
-      className="h-[calc(100%-1rem)] min-h-0 w-7 cursor-pointer accent-primary [direction:rtl] [writing-mode:vertical-lr]"
+      className="w-full h-[calc(100%-1rem)] min-h-0 cursor-pointer accent-primary [direction:rtl] [writing-mode:vertical-lr]"
       ref={input => {
         if (input) {
           const onChange = () => {
