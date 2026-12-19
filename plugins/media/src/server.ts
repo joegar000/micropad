@@ -81,15 +81,20 @@ class MediaController {
   }
 
   nowPlaying: NowPlaying;
+  lastMessage: NowPlayingMessage | null = null;
   constructor() {
     this.nowPlaying = new NowPlaying(m => {
+      this.lastMessage = m;
       this.subscribers.forEach(s => s(m));
     });
-    this.nowPlaying.subscribe();
+    this.nowPlaying.subscribe().catch(e => {
+      console.error('Failed to subscribe to media events:', e);
+    });
   }
 
   onMediaChange(cb: (m: NowPlayingMessage) => void) {
     this.subscribers.push(cb);
+    if (this.lastMessage) cb(this.lastMessage);
     return () => {
       this.offMediaChange(cb);
     };
@@ -110,6 +115,9 @@ export default class MediaPlugin extends ServerPlugin {
     runInAction(() => {
       ctx.runtimeState.volume ??= 0;
       ctx.runtimeState.muted ??= false;
+    });
+    mediaController.onMediaChange(m => {
+      ctx.runtimeState.playing = m.isPlaying;
     });
 
 
