@@ -59,6 +59,7 @@ const PlayPause = observer(({ context }: MediaProps) => {
 
   return (
     <Button
+      className="h-full w-full"
       type="button"
       size="icon-lg"
       aria-label={playing ? "Pause" : "Play"}
@@ -85,6 +86,7 @@ const Mute = observer(({ context }: MediaProps) => {
 
   return (
     <Button
+      className="h-full w-full"
       type="button"
       variant="outline"
       size="icon-lg"
@@ -110,6 +112,7 @@ const Mute = observer(({ context }: MediaProps) => {
 const Next = observer(({ context }: MediaProps) => {
   return (
     <Button
+      className="h-full w-full"
       type="button"
       variant="outline"
       size="icon-lg"
@@ -127,6 +130,7 @@ const Next = observer(({ context }: MediaProps) => {
 const Previous = observer(({ context }: MediaProps) => {
   return (
     <Button
+      className="h-full w-full"
       type="button"
       variant="outline"
       size="icon-lg"
@@ -161,6 +165,7 @@ const VolumeUp = observer(({ context }: MediaProps) => {
 const VolumeDown = observer(({ context }: MediaProps) => {
   return (
     <Button
+      className="h-full w-full"
       type="button"
       variant="outline"
       size="icon-lg"
