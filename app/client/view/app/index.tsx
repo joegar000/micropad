@@ -22,7 +22,7 @@ import './styles.css'
 import { useSyncedCarousel } from "../../hooks/synced-carousel.tsx";
 import DragProvider from "./drag-provider.tsx";
 import PageMenu from "../menu/page.tsx";
-
+import { IsEditingToggle } from "./is-editing.tsx";
 
 const App = observer(() => {
   const app = useApp();
@@ -62,12 +62,13 @@ const App = observer(() => {
   return (
     <LayoutModelContext value={layout}>
       <PageModelContext value={layout.pages[pageNum]}>
+        <IsEditingToggle />
         <DragProvider
           onDragStart={() => setIsDragging(true)}
           onDragEnd={() => setIsDragging(false)}
         >
           <div className="flex flex-col h-full">
-            <div className="py-1 ps-2 flex border-b border-b-secondary justify-around">
+            {app.isEditing && <div className="py-1 ps-2 flex border-b border-b-secondary justify-around">
               <div className="px-2 flex grow">
                 <div className="pe-2">
                   <Settings />
@@ -96,7 +97,7 @@ const App = observer(() => {
                   Delete Layout
                 </Button>
               </div>
-            </div>
+            </div>}
             <div className="flex grow bg-background text-foreground antialiased pt-1">
               <Carousel className="grow w-full h-full flex flex-row" setApi={setCarouselApi} opts={{ watchDrag: !isDragging }}>
                 <div className={"relative z-1 flex h-full w-10 shrink-0 items-center ps-3"}
@@ -120,7 +121,7 @@ const App = observer(() => {
                 <div className="relative z-1 flex h-full w-10 shrink-0 items-center pe-3"
                   ref={nextRef}
                 >
-                  {pageNum === layout.pages.length - 1 && <CarouselAdd className={clsx("static scale-150", isDragging && "hidden")}
+                  {app.isEditing && pageNum === layout.pages.length - 1 && <CarouselAdd className={clsx("static scale-150", isDragging && "hidden")}
                     onClick={() => {
                       layout.addPage();
                       setTimeout(() => {

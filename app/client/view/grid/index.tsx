@@ -4,9 +4,11 @@ import Cell from "./cell.tsx";
 import { range } from "es-toolkit/math";
 import { observer } from "mobx-react-lite";
 import { usePage } from "../../model/page.tsx";
-import Widget from "./widget.tsx";
+import Widget, { WidgetContent } from "./widget.tsx";
+import { useApp } from '../../model/app.tsx';
 
 const Grid = observer(() => {
+  const app = useApp();
   const page = usePage();
   const columns = page.data.columns;
   const rows = page.data.rows;
@@ -25,13 +27,24 @@ const Grid = observer(() => {
           gridTemplateRows: `repeat(${rows}, 1fr)`
         }}
       >
-        {range(columns).map(x => (
+        {app.isEditing && range(columns).map(x => (
           range(rows).map(y => (
             <Cell key={`${x}${y}`} x={x} y={y} />
           ))
         ))}
         {page.widgets.map(({ widget }) => (
-          <Widget {...widget} />
+          app.isEditing ? <Widget key={`preview-${widget.uniqId}`} {...widget} />
+            : (
+              <div className="h-full w-full"
+                key={widget.uniqId}
+                style={{
+                  gridColumn: `${page.layout.widgets[widget.uniqId].coords.x + 1} / span ${page.layout.widgets[widget.uniqId].coords.w}`,
+                  gridRow: `${page.layout.widgets[widget.uniqId].coords.y + 1} / span ${page.layout.widgets[widget.uniqId].coords.h}`
+                }}
+              >
+                <WidgetContent {...widget} />
+              </div>
+            )
         ))}
       </div>
     </div>
