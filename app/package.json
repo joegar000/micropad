@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@dnd-kit/react": "^0.5.0",
+    "bonjour-service": "^1.4.4",
     "clsx": "^2.1.1",
     "es-toolkit": "^1.52.0",
     "express": "^5.2.1",
@@ -28,6 +29,7 @@
     "micropad-sdk": "^1.0.0",
     "mobx": "^7.0.3",
     "mobx-react-lite": "^5.0.3",
+    "node-machine-id": "^1.1.12",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-resizable": "^4.0.2",

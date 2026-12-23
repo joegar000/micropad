@@ -4,9 +4,12 @@ import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { plugins } from './plugins/loader.ts';
 import { syncedDoc, serverSignalGenerator } from 'micropad-sdk/server';
+import { singleflight } from 'micropad-sdk/shared';
 import { DB } from './db/db.ts';
 import { bindMap } from '@joegar000/y-json';
 import { mobxify } from '@joegar000/y-json/mobx';
+import { Bonjour, Service } from 'bonjour-service';
+import { getLocalNetworkIdentity } from './network/address.ts';
 
 
 const app: Express = express();
@@ -41,6 +44,65 @@ for (const plugin of plugins) {
   });
 }
 
-httpServer.listen(3000);
+const network = await getLocalNetworkIdentity();
+const bonjour = new Bonjour();
+let mdnsService: Service;
+httpServer.listen(3000, "0.0.0.0", () => {
+  mdnsService = bonjour.publish({
+    name: "Micropad",
+    type: "micropad",
+    protocol: "tcp",
+    host: network.mdnsHost,
+    port: 3000,
+    txt: {
+      path: "/",
+      protocol: "http",
+      url: `http://${network.mdnsHost}:3000`.toString(),
+      fallbackUrl: `http://${network.localIp}:3000`.toString(),
+      version: "1",
+    },
+  });
+  console.log(`mDNS service running at ${mdnsService.host}`);
+});
 
 console.info("Running on port 3000");
+
+const cleanup = singleflight((reason: string, exitCode: number, err?: unknown) => {
+  if (err) {
+    console.error(`[Fatal] Shutting down due to ${reason}:`, err);
+  } else {
+    console.log(`[Shutdown] Received ${reason}. Cleaning up...`);
+  }
+
+  // 2. Failsafe: force-exit if cleanup hangs (e.g., stuck keep-alive sockets)
+  const forceExitTimer = setTimeout(() => {
+    console.error('[Shutdown] Cleanup timed out after 10s. Forcing exit.');
+    process.exit(1);
+  }, 10000);
+  // Don't let this timer keep the event loop alive if cleanup finishes early
+  forceExitTimer.unref();
+
+  try {
+    console.log('[Shutdown] Cleaning up...')
+    mdnsService?.stop();
+    bonjour.unpublishAll(() => bonjour.destroy());
+    httpServer.close();
+    console.log('[Shutdown] Cleanup complete.');
+    process.exit(exitCode);
+  } catch (cleanupErr) {
+    console.error('[Shutdown] Error during cleanup:', cleanupErr);
+    process.exit(1);
+  }
+});
+
+process.on('SIGINT', () => cleanup('SIGINT (Ctrl+C)', 0));
+process.on('SIGTERM', () => cleanup('SIGTERM', 0));
+
+// --- Ungraceful errors ---
+process.on('uncaughtException', (err) => {
+  cleanup('uncaughtException', 1, err);
+});
+
+process.on('unhandledRejection', (reason) => {
+  cleanup('unhandledRejection', 1, reason);
+});
