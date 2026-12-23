@@ -3,14 +3,15 @@ import path from 'node:path';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { plugins } from './plugins/loader.ts';
-import { syncedDoc, serverSignalGenerator } from 'micropad-sdk/server';
+import { syncedDoc, serverSignalGenerator, isMac } from 'micropad-sdk/server';
 import { singleflight } from 'micropad-sdk/shared';
 import { DB } from './db/db.ts';
 import { bindMap } from '@joegar000/y-json';
 import { mobxify } from '@joegar000/y-json/mobx';
 import { Bonjour, Service } from 'bonjour-service';
 import { getLocalNetworkIdentity } from './network/address.ts';
-
+import Electron from 'electron';
+const { app: electron, BrowserWindow } = Electron;
 
 const app: Express = express();
 
@@ -47,27 +48,30 @@ for (const plugin of plugins) {
 const network = await getLocalNetworkIdentity();
 const bonjour = new Bonjour();
 let mdnsService: Service;
-httpServer.listen(3000, "0.0.0.0", () => {
-  mdnsService = bonjour.publish({
-    name: "Micropad",
-    type: "micropad",
-    protocol: "tcp",
-    host: network.mdnsHost,
-    port: 3000,
-    txt: {
-      path: "/",
-      protocol: "http",
-      url: `http://${network.mdnsHost}:3000`.toString(),
-      fallbackUrl: `http://${network.localIp}:3000`.toString(),
-      version: "1",
-    },
-  });
-  console.log(`mDNS service running at ${mdnsService.host}`);
+const mdnsReady = new Promise<Service>(resolve => {
+  httpServer.listen(3000, "0.0.0.0", () => {
+    mdnsService = bonjour.publish({
+      name: "Micropad",
+      type: "micropad",
+      protocol: "tcp",
+      host: network.mdnsHost,
+      port: 3000,
+      txt: {
+        path: "/",
+        protocol: "http",
+        url: `http://${network.mdnsHost}:3000`.toString(),
+        fallbackUrl: `http://${network.localIp}:3000`.toString(),
+        version: "1",
+      },
+    });
+    resolve(mdnsService);
+    console.log(`mDNS service running at ${mdnsService.host}`);
+});
 });
 
 console.info("Running on port 3000");
 
-const cleanup = singleflight((reason: string, exitCode: number, err?: unknown) => {
+const cleanup = singleflight(async (reason: string, exitCode: number, err?: unknown) => {
   if (err) {
     console.error(`[Fatal] Shutting down due to ${reason}:`, err);
   } else {
@@ -84,6 +88,7 @@ const cleanup = singleflight((reason: string, exitCode: number, err?: unknown) =
 
   try {
     console.log('[Shutdown] Cleaning up...')
+    electron?.quit();
     mdnsService?.stop();
     bonjour.unpublishAll(() => bonjour.destroy());
     httpServer.close();
@@ -106,3 +111,32 @@ process.on('uncaughtException', (err) => {
 process.on('unhandledRejection', (reason) => {
   cleanup('unhandledRejection', 1, reason);
 });
+
+electron.whenReady().then(() => mdnsReady).then(() => {
+  function createWindow() {
+    const window = new BrowserWindow({
+      width: 800,
+      height: 600
+    });
+    window.loadURL(`http://127.0.0.1:3000`);
+  }
+
+  electron.on('window-all-closed', () => {
+    if (!isMac) {
+      electron.quit();
+    }
+  });
+
+  electron.on('will-quit', async () => {
+    await cleanup('Electron quit', 0);
+  });
+
+  if (isMac) {
+    electron.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        createWindow();
+      }
+    });
+  }
+});
+
