@@ -73,8 +73,11 @@ const Settings = observer(() => {
               {app.plugins.map(p => (
                 <TabsContent className="ps-4 flex flex-wrap gap-3" value={p.displayName}>
                   {displayWidgets.get(p)!.map(w => (
-                    <div key={w.uniqId} style={{ width: '8rem' }}>
-                      <PreviewWidget {...w} />
+                    <div key={w.uniqId} className="flex flex-col">
+                      <div style={{ width: '8rem' }}>
+                        <PreviewWidget {...w} />
+                      </div>
+                      {p.getWidget(w.widgetId).displayName}
                     </div>
                   ))}
                 </TabsContent>
