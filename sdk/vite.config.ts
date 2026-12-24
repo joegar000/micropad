@@ -25,6 +25,8 @@ export default defineConfig({
       external: [
         'mobx',
         'yjs',
+        'react',
+        'react-dom',
         ...builtinModules,          // Excludes node:fs, node:path, etc.
         ...builtinModules.map(m => `node:${m}`),
       ],

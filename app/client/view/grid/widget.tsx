@@ -15,19 +15,14 @@ import clsx from "clsx";
 export const WidgetContent = observer((props: WidgetProps) => {
   const app = useApp();
   const plugin = app.plugins.find(p => p.displayName === props.pluginId)!;
-  const widgetDom = useMemo(() => (
-    plugin.createWidget(props.widgetId).dom
+  const WidgetComponent = useMemo(() => (
+    plugin.getWidget(props.widgetId).Component
   ), [plugin, props.widgetId]);
-  const ref = useCallback((node: HTMLDivElement | null) => {
-    node?.appendChild(widgetDom);
-    return () => widgetDom.remove();
-  }, [widgetDom]);
 
   return (
-    <div
-      className="w-full h-full flex justify-center items-center border border-ring p-1 rounded bg-secondary"
-      ref={ref}
-    />
+    <div className="w-full h-full flex justify-center items-center border border-ring p-1 rounded bg-secondary">
+      <WidgetComponent />
+    </div>
   );
 });
 

@@ -36,12 +36,14 @@
     "vite-plugin-dts": "^5.1.0"
   },
   "dependencies": {
+    "@joegar000/y-json": "^1.0.0",
     "es-toolkit": "^1.52.0",
     "fast-json-patch": "^3.1.1",
     "mobx": "^7.1.7",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "socket.io": "^4.8.3",
     "socket.io-client": "^4.8.3",
-    "@joegar000/y-json": "^1.0.0",
     "yjs": "^13.6.33",
     "zod": "^4.6.7"
   }

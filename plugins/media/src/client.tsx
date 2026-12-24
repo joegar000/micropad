@@ -1,6 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { createRoot } from "react-dom/client";
-import { ClientPlugin, Widget } from "micropad-sdk/client";
+import { ClientPlugin } from "micropad-sdk/client";
 import { clamp } from "es-toolkit";
 import { Button } from "../../../ui/src/components/ui/button";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -182,58 +180,44 @@ const VolumeDown = observer(({ context }: MediaProps) => {
   );
 });
 
-function renderComponent(component: ReactNode) {
-  const container = document.createElement("div");
-  container.className =
-    "relative flex h-full w-full min-h-0 min-w-0 items-center justify-center overflow-hidden [contain:strict]";
-  createRoot(container).render(component);
-  return container;
+function Wrap(props: { children: React.ReactNode }) {
+  return (
+    <div className="relative flex h-full w-full min-h-0 min-w-0 items-center justify-center overflow-hidden contain-strict">
+      {props.children}
+    </div>
+  );
 }
 
 export default class MediaPlugin extends ClientPlugin {
   displayName = "Media";
   widgets = {
-    volume: class extends Widget {
-      displayName = "Volume";
-      get dom() {
-        return renderComponent(<VolumeSlider context={this.context} />);
-      }
+    volume: {
+      displayName: "Volume",
+      Component: () => <Wrap><VolumeSlider context={this.context} /></Wrap>
     },
-    playPause: class extends Widget {
-      displayName = "Play / Pause";
-      get dom() {
-        return renderComponent(<PlayPause context={this.context} />);
-      }
+    playPause: {
+      displayName: "Play / Pause",
+      Component: () => <Wrap><PlayPause context={this.context} /></Wrap>
     },
-    next: class extends Widget {
-      displayName = "Next";
-      get dom() {
-        return renderComponent(<Next context={this.context} />);
-      }
+    next: {
+      displayName: "Next",
+      Component: () => <Wrap><Next context={this.context} /></Wrap>
     },
-    previous: class extends Widget {
-      displayName = "Previous";
-      get dom() {
-        return renderComponent(<Previous context={this.context} />);
-      }
+    previous: {
+      displayName: "Previous",
+      Component: () => <Wrap><Previous context={this.context} /></Wrap>
     },
-    mute: class extends Widget {
-      displayName = "Mute";
-      get dom() {
-        return renderComponent(<Mute context={this.context} />);
-      }
+    mute: {
+      displayName: "Mute",
+      Component: () => <Wrap><Mute context={this.context} /></Wrap>
     },
-    volumeUp: class extends Widget {
-      displayName = "Volume up";
-      get dom() {
-        return renderComponent(<VolumeUp context={this.context} />);
-      }
+    volumeUp: {
+      displayName: "Volume up",
+      Component: () => <Wrap><VolumeUp context={this.context} /></Wrap>
     },
-    volumeDown: class extends Widget {
-      displayName = "Volume down";
-      get dom() {
-        return renderComponent(<VolumeDown context={this.context} />);
-      }
+    volumeDown: {
+      displayName: "Volume down",
+      Component: () => <Wrap><VolumeDown context={this.context} /></Wrap>
     },
   };
 }

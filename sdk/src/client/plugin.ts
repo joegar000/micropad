@@ -1,3 +1,4 @@
+import type React from "react";
 import type { IPreservedState, IRuntimeState } from "../shared";
 import type { NamespacedClientSignal } from "./signal";
 
@@ -7,22 +8,15 @@ export interface IClientPluginContext {
   signal: NamespacedClientSignal;
 }
 
-export abstract class Widget {
-  readonly context: IClientPluginContext
-  abstract readonly displayName: string;
-  abstract readonly dom: HTMLElement;
-
-  constructor(context: IClientPluginContext) {
-    this.context = context;
-  }
+export interface Widget {
+  readonly displayName: string;
+  readonly Component: React.FC<{}>;
 }
-
-type WidgetSubclass<W extends Widget = Widget> = new (context: IClientPluginContext) => W;
 
 export abstract class ClientPlugin {
   readonly context: IClientPluginContext;
   abstract readonly displayName: string;
-  protected abstract readonly widgets: { [id: string]: typeof Widget };
+  protected abstract readonly widgets: { [id: string]: Widget };
 
   constructor(context: IClientPluginContext) {
     this.context = context;
@@ -32,7 +26,7 @@ export abstract class ClientPlugin {
     return Object.keys(this.widgets);
   }
 
-  createWidget(widgetId: string): Widget {
-    return new (this.widgets[widgetId] as WidgetSubclass)(this.context);
+  getWidget(widgetId: string): Widget {
+    return this.widgets[widgetId];
   }
 }
