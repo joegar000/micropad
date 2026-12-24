@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../model/app';
-import { Button } from "micropad-ui";
+import { Button, HoldDragFeedback } from "micropad-ui";
 import { clamp } from 'es-toolkit/math';
 
 interface Coordinates {
@@ -8,14 +8,15 @@ interface Coordinates {
   y: number;
 }
 
-const HOLD_DELAY_MS = 200; // How long to hold before dragging starts
+const HOLD_DELAY_MS = 500; // How long to hold before dragging starts
 const MOVE_TOLERANCE_PX = 5; // Cancel hold if finger/cursor drifts before timer fires
 
 export function IsEditingToggle() {
   const app = useApp();
   const [position, setPosition] = useState<Coordinates>({ x: 100, y: 100 });
-  const [isDragging, setIsDragging] = useState(false); // Optional: for visual feedback
+  const [isDragging, setIsDragging] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const dragElementRef = useRef<HTMLDivElement>(null);
 
   const dragState = useRef<{
     isPressing: boolean;
@@ -107,10 +108,9 @@ export function IsEditingToggle() {
     dragState.current.deltaX = deltaX;
     dragState.current.deltaY = deltaY;
 
-    if (ref.current) {
-      console.log('setting')
-      ref.current.querySelector('button')!.style.top = `${position.y + deltaY}px`;
-      ref.current.querySelector('button')!.style.left = `${position.x + deltaX}px`;
+    if (dragElementRef.current) {
+      dragElementRef.current.style.top = `${position.y + deltaY}px`;
+      dragElementRef.current.style.left = `${position.x + deltaX}px`;
     }
   }
 
@@ -150,22 +150,27 @@ export function IsEditingToggle() {
       onPointerCancel={handlePointerUp}
       onContextMenu={(e) => e.preventDefault()} // Prevents long-press context menu on touch
     >
-      <Button
-        type="button"
-        className="aspect-square rounded-full transition-none"
+      <HoldDragFeedback
+        ref={dragElementRef}
+        holdMs={HOLD_DELAY_MS}
+        isDragging={isDragging}
         style={{
-          borderRadius: 100,
           position: 'fixed',
           top: position.y,
           left: position.x,
           zIndex: 50,
           touchAction: 'none',
           userSelect: 'none',
-          cursor: isDragging ? 'grabbing' : 'pointer',
         }}
       >
-        {app.isEditing ? 'Lock' : 'Edit'}
-      </Button>
+        <Button
+          type="button"
+          className="aspect-square rounded-full transition-none"
+          style={{ cursor: isDragging ? 'grabbing' : 'pointer' }}
+        >
+          {app.isEditing ? 'Lock' : 'Edit'}
+        </Button>
+      </HoldDragFeedback>
     </div>
   );
 }

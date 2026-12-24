@@ -1,6 +1,7 @@
 import "./index.css"
 
 export * from "./components/theme-provider"
+export * from "./components/ui/hold-drag-feedback"
 export * from "./components/ui/button"
 export * from "./components/ui/carousel"
 export * from "./components/ui/dialog"
