@@ -1,56 +1,38 @@
-import express, { type Express } from 'express';
+import express from 'express';
 import path from 'node:path';
-import { createServer } from 'http';
-import { Server } from 'socket.io';
-import { plugins } from './plugins/loader.ts';
-import { syncedDoc, serverSignalGenerator, isMac } from 'micropad-sdk/server';
-import { singleflight } from 'micropad-sdk/shared';
-import { DB } from './db/db.ts';
-import { bindMap } from '@joegar000/y-json';
-import { mobxify } from '@joegar000/y-json/mobx';
+import { isMac } from 'micropad-sdk/server';
 import { Bonjour, Service } from 'bonjour-service';
-import { getLocalNetworkIdentity } from './network/address.ts';
+import { getLocalNetworkIdentity } from './network.ts';
 import Electron from 'electron';
+import App from './app/app.ts';
+import { ShutdownEvent } from './app/events.ts';
 const { app: electron, BrowserWindow } = Electron;
 
-const app: Express = express();
+const network = await getLocalNetworkIdentity();
 
-app.use(express.static(path.join(import.meta.dirname, '..', 'client', 'dist')));
+const app = new App();
 
-const httpServer = createServer(app);
-const io = new Server(httpServer);
+app.express.use(express.static(path.join(import.meta.dirname, '..', 'client', 'dist')));
 
-const doc = syncedDoc(io);
-
-const getSignal = serverSignalGenerator(io);
-
-const db = DB.getSynced(doc);
-
-app.get('/plugins', (req, res) => {
-  const ids = plugins.map(p => p.server.manifest.id);
+app.express.get('/plugins', (req, res) => {
+  const ids = app.plugins.map(p => p.server.manifest.id);
   res.status(200).json(ids);
 });
 
-for (const plugin of plugins) {
-  plugin.server.init({
-    preservedState: db.pluginState,
-    runtimeState: mobxify(bindMap(doc.getMap(plugin.server.manifest.id))),
-    signal: getSignal(plugin.server.manifest.id)
-  });
-  app.get(`/plugins/${plugin.server.manifest.id}`, (req, res) => {
+app.plugins.forEach(plugin => {
+  app.express.get(`/plugins/${plugin.server.manifest.id}`, (req, res) => {
     console.info(`Sending client plugins for id ${plugin.server.manifest.id}...`, plugin.client);
     res.status(200)
       .setHeader('Content-Type', 'application/javascript')
       .sendFile(plugin.client);
   });
-}
+});
 
-const network = await getLocalNetworkIdentity();
-const bonjour = new Bonjour();
-let mdnsService: Service;
+
 const mdnsReady = new Promise<Service>(resolve => {
-  httpServer.listen(3000, "0.0.0.0", () => {
-    mdnsService = bonjour.publish({
+  app.httpServer.listen(3000, "0.0.0.0", () => {
+    const bonjour = new Bonjour();
+    const mdnsService = bonjour.publish({
       name: "Micropad",
       type: "micropad",
       protocol: "tcp",
@@ -65,52 +47,16 @@ const mdnsReady = new Promise<Service>(resolve => {
       },
     });
     resolve(mdnsService);
-    console.log(`mDNS service running at ${mdnsService.host}`);
-});
+    console.info(`mDNS service running at ${mdnsService.host}`);
+
+    app.on(ShutdownEvent.type, () => {
+      mdnsService.stop();
+      bonjour.unpublishAll(() => bonjour.destroy());
+    });
+  });
 });
 
 console.info("Running on port 3000");
-
-const cleanup = singleflight(async (reason: string, exitCode: number, err?: unknown) => {
-  if (err) {
-    console.error(`[Fatal] Shutting down due to ${reason}:`, err);
-  } else {
-    console.log(`[Shutdown] Received ${reason}. Cleaning up...`);
-  }
-
-  // 2. Failsafe: force-exit if cleanup hangs (e.g., stuck keep-alive sockets)
-  const forceExitTimer = setTimeout(() => {
-    console.error('[Shutdown] Cleanup timed out after 10s. Forcing exit.');
-    process.exit(1);
-  }, 10000);
-  // Don't let this timer keep the event loop alive if cleanup finishes early
-  forceExitTimer.unref();
-
-  try {
-    console.log('[Shutdown] Cleaning up...')
-    electron?.quit();
-    mdnsService?.stop();
-    bonjour.unpublishAll(() => bonjour.destroy());
-    httpServer.close();
-    console.log('[Shutdown] Cleanup complete.');
-    process.exit(exitCode);
-  } catch (cleanupErr) {
-    console.error('[Shutdown] Error during cleanup:', cleanupErr);
-    process.exit(1);
-  }
-});
-
-process.on('SIGINT', () => cleanup('SIGINT (Ctrl+C)', 0));
-process.on('SIGTERM', () => cleanup('SIGTERM', 0));
-
-// --- Ungraceful errors ---
-process.on('uncaughtException', (err) => {
-  cleanup('uncaughtException', 1, err);
-});
-
-process.on('unhandledRejection', (reason) => {
-  cleanup('unhandledRejection', 1, reason);
-});
 
 electron.whenReady().then(() => mdnsReady).then(() => {
   function createWindow() {
@@ -128,7 +74,7 @@ electron.whenReady().then(() => mdnsReady).then(() => {
   });
 
   electron.on('will-quit', async () => {
-    await cleanup('Electron quit', 0);
+    await app.dispatch(new ShutdownEvent(0, 'Electron quit'));
   });
 
   if (isMac) {
@@ -138,5 +84,26 @@ electron.whenReady().then(() => mdnsReady).then(() => {
       }
     });
   }
+});
+
+app.on(ShutdownEvent.type, () => {
+  electron.quit();
+});
+
+
+process.on('SIGINT', () => {
+  app.dispatch(new ShutdownEvent(0, 'SIGINT (Ctrl+C)'));
+});
+process.on('SIGTERM', () => {
+  app.dispatch(new ShutdownEvent(0, 'SIGTERM'));
+});
+
+// --- Ungraceful errors ---
+process.on('uncaughtException', (err) => {
+  app.dispatch(new ShutdownEvent(1, 'uncaughtException'));
+});
+
+process.on('unhandledRejection', (reason) => {
+  app.dispatch(new ShutdownEvent(1, 'unhandledRejection'));
 });
 

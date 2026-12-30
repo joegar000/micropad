@@ -6,7 +6,7 @@ import { mobxify } from '@joegar000/y-json/mobx';
 import LayoutModel from './layout.tsx';
 import { invariant } from 'es-toolkit/util';
 import { action, computed, makeObservable, observable, observableRef } from 'mobx';
-import type { Schema } from '../../server/db/db.ts';
+import type { Schema } from '../../server/app/db/db.ts';
 import { transact, YModel } from './y.tsx';
 
 export default class AppModel extends YModel {

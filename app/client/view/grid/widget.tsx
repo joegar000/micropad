@@ -3,7 +3,7 @@ import { useDraggable } from "@dnd-kit/react";
 import { useApp } from "../../model/app";
 import { observer } from "mobx-react-lite";
 import type LayoutModel from "../../model/layout.tsx";
-import type { IWidget } from "../../../server/db/db.ts";
+import type { IWidget } from "../../../server/app/db/db.ts";
 import { Resizable } from "react-resizable";
 import { useCarousel } from "micropad-ui";
 import { usePage } from "../../model/page.tsx";

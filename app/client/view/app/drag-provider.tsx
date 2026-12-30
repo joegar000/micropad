@@ -3,7 +3,7 @@ import { DragDropProvider, DragOverlay } from "@dnd-kit/react";
 import { Feedback, type Draggable } from "@dnd-kit/dom";
 import type { CellData } from "../grid/cell";
 import { observer } from "mobx-react-lite";
-import type { IWidget } from "../../../server/db/db.ts";
+import type { IWidget } from "../../../server/app/db/db.ts";
 import './styles.css'
 import PageLayout, { usePage } from "../../model/page.tsx";
 import { WidgetContent, type WidgetProps } from "../grid/widget.tsx";

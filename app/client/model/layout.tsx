@@ -1,5 +1,5 @@
 import { type Socket } from "socket.io-client";
-import { type Schema } from "../../server/db/db.ts";
+import { type Schema } from "../../server/app/db/db.ts";
 import { createContext, useContext } from "react";
 import { ClientPlugin } from "micropad-sdk/client";
 import { action, computed, makeObservable, observableRef } from "mobx";

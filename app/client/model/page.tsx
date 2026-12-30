@@ -1,5 +1,5 @@
 import { action, computed, makeObservable, observable, observableRef } from "mobx";
-import { type IWidget, type IPage } from "../../server/db/db.ts";
+import { type IWidget, type IPage } from "../../server/app/db/db.ts";
 import { createContext, useContext } from "react";
 import type LayoutModel from "./layout.tsx";
 import { transact, YModel } from "./y.tsx";
